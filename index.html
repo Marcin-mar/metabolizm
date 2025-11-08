@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Model metabolizmu energetycznego Aloisa Madera</title>
+  <!-- Ładowanie biblioteki Plotly -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 20px; }
+    h1, h2 { text-align: center; }
+    .plot-container { max-width: 900px; margin: 0 auto 40px auto; }
+  </style>
+</head>
+<body>
+  <h1>Model metabolizmu energetycznego Aloisa Madera</h1>
+  <p style="text-align: center;">Interaktywne wykresy ilustrujące wpływ VO₂max i VLaMax na produkcję mleczanu.</p>
+  
+  <!-- Wykres 3D -->
+  <div class="plot-container">
+    <h2>Wykres 3D: Produkcja mleczanu jako funkcja VO₂max i VLaMax</h2>
+    <div id="surfacePlot" style="width: 900px; height: 600px;"></div>
+  </div>
+  
+  <!-- Wykres 2D -->
+  <div class="plot-container">
+    <h2>Wykres 2D: Krzywe produkcji mleczanu dla różnych VLaMax</h2>
+    <div id="linePlot" style="width: 900px; height: 500px;"></div>
+  </div>
+  
+  <script>
+    // Funkcja modelu: produkcja mleczanu
+    // L = VLaMax * exp(-(VO2 - 40)/20)
+    function lactateProduction(VO2, VLaMax) {
+      return VLaMax * Math.exp(- (VO2 - 40) / 20);
+    }
+    
+    // ---------------------------------------------
+    // Wykres 3D: Surface Plot
+    // ---------------------------------------------
+    // Zakresy: VO2 od 40 do 80, VLaMax od 0.1 do 1.5
+    let vo2_min = 40, vo2_max = 80, vo2_steps = 41;
+    let vlamax_min = 0.1, vlamax_max = 1.5, vlamax_steps = 41;
+    
+    let vo2_values = [];
+    let vlamax_values = [];
+    let z_values = [];
+    
+    // Tworzymy tablice wartości
+    for (let i = 0; i < vo2_steps; i++) {
+      vo2_values.push(vo2_min + i * (vo2_max - vo2_min) / (vo2_steps - 1));
+    }
+    for (let j = 0; j < vlamax_steps; j++) {
+      vlamax_values.push(vlamax_min + j * (vlamax_max - vlamax_min) / (vlamax_steps - 1));
+    }
+    
+    // Tablica dwuwymiarowa z wartościami mleczanu
+    for (let j = 0; j < vlamax_steps; j++) {
+      let row = [];
+      for (let i = 0; i < vo2_steps; i++) {
+        row.push(lactateProduction(vo2_values[i], vlamax_values[j]));
+      }
+      z_values.push(row);
+    }
+    
+    let data3d = [{
+      x: vo2_values,
+      y: vlamax_values,
+      z: z_values,
+      type: 'surface',
+      colorscale: 'Viridis'
+    }];
+    
+    let layout3d = {
+      title: 'Produkcja mleczanu',
+      scene: {
+        xaxis: { title: 'VO₂max (ml/kg/min)', range: [40, 80] },
+        yaxis: { title: 'VLaMax (jednostki względne)', range: [vlamax_min, vlamax_max] },
+        zaxis: { title: 'Produkcja mleczanu (względna)' }
+      }
+    };
+    
+    Plotly.newPlot('surfacePlot', data3d, layout3d);
+    
+    // ---------------------------------------------
+    // Wykres 2D: Line Plot
+    // ---------------------------------------------
+    // Dla trzech przykładowych wartości VLaMax: 0.1, 0.7, 1.3
+    let vo2_range = [];
+    let vo2_points = 200;
+    for (let i = 0; i < vo2_points; i++) {
+      vo2_range.push(vo2_min + i * (vo2_max - vo2_min) / (vo2_points - 1));
+    }
+    
+    let vlamax_samples = [
+      { value: 0.1, color: 'blue', name: 'VLaMax = 0.1' },
+      { value: 0.7, color: 'red', name: 'VLaMax = 0.7' },
+      { value: 1.3, color: 'magenta', name: 'VLaMax = 1.3' }
+    ];
+    
+    let traces2d = [];
+    
+    vlamax_samples.forEach(sample => {
+      let y_vals = vo2_range.map(vo2 => lactateProduction(vo2, sample.value));
+      traces2d.push({
+        x: vo2_range,
+        y: y_vals,
+        mode: 'lines',
+        name: sample.name,
+        line: { color: sample.color, width: 3 }
+      });
+    });
+    
+    let layout2d = {
+      title: 'Produkcja mleczanu w funkcji VO₂max dla różnych VLaMax',
+      xaxis: { title: 'VO₂max (ml/kg/min)', range: [40, 80] },
+      yaxis: { title: 'Produkcja mleczanu (względna)' }
+    };
+    
+    Plotly.newPlot('linePlot', traces2d, layout2d);
+  </script>
+</body>
+</html>
